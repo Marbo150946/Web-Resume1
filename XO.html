@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>เกม XO - Tic Tac Toe</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2&display=swap');
+
+  body {
+    font-family: 'Baloo 2', cursive, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: linear-gradient(135deg, #f5a623, #f76b1c);
+    margin: 0;
+    color: #fff;
+  }
+
+  .container {
+    background: #1f1f1f;
+    padding: 30px 40px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+    text-align: center;
+    width: max-content;
+    user-select: none;
+  }
+
+  h1 {
+    margin-bottom: 25px;
+    font-weight: 700;
+    font-size: 2.8rem;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 6px rgba(255,255,255,0.3);
+  }
+
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 110px);
+    grid-template-rows: repeat(3, 110px);
+    gap: 15px;
+    margin-bottom: 30px;
+  }
+
+  .cell {
+    background: linear-gradient(145deg, #292929, #1c1c1c);
+    border-radius: 20px;
+    box-shadow:
+      inset 5px 5px 10px #171717,
+      inset -5px -5px 10px #3c3c3c,
+      5px 5px 15px rgba(0,0,0,0.5);
+    font-size: 70px;
+    font-weight: 900;
+    color: #ff4b2b;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.25s ease;
+    user-select: none;
+  }
+  .cell:hover {
+    background: linear-gradient(145deg, #ff4b2b, #ff416c);
+    color: #fff;
+    box-shadow:
+      0 0 15px #ff416c,
+      inset 2px 2px 6px #ff416c,
+      inset -2px -2px 6px #ff4b2b;
+    transform: scale(1.05);
+  }
+
+  #message {
+    font-size: 22px;
+    margin-bottom: 20px;
+    font-weight: 600;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+  }
+
+  #restart {
+    padding: 12px 30px;
+    font-size: 20px;
+    font-weight: 700;
+    border: none;
+    border-radius: 35px;
+    background: linear-gradient(45deg, #ff416c, #ff4b2b);
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255, 75, 43, 0.8);
+    transition: background 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+  }
+  #restart:hover {
+    background: linear-gradient(45deg, #ff4b2b, #ff416c);
+    transform: scale(1.1);
+    box-shadow: 0 8px 30px rgba(255, 75, 43, 1);
+  }
+
+  /* Responsive */
+  @media (max-width: 400px) {
+    #board {
+      grid-template-columns: repeat(3, 80px);
+      grid-template-rows: repeat(3, 80px);
+      gap: 10px;
+    }
+    .cell {
+      font-size: 50px;
+      border-radius: 15px;
+    }
+    .container {
+      padding: 20px 25px;
+    }
+    h1 {
+      font-size: 2rem;
+    }
+    #message {
+      font-size: 18px;
+    }
+    #restart {
+      padding: 10px 20px;
+      font-size: 16px;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="container" role="main" aria-label="เกม XO - Tic Tac Toe">
+    <h1>เกม XO (Tic Tac Toe)</h1>
+    <div id="board" role="grid" aria-live="polite">
+      <div class="cell" data-index="0" role="button" aria-label="ช่องที่ 1"></div>
+      <div class="cell" data-index="1" role="button" aria-label="ช่องที่ 2"></div>
+      <div class="cell" data-index="2" role="button" aria-label="ช่องที่ 3"></div>
+      <div class="cell" data-index="3" role="button" aria-label="ช่องที่ 4"></div>
+      <div class="cell" data-index="4" role="button" aria-label="ช่องที่ 5"></div>
+      <div class="cell" data-index="5" role="button" aria-label="ช่องที่ 6"></div>
+      <div class="cell" data-index="6" role="button" aria-label="ช่องที่ 7"></div>
+      <div class="cell" data-index="7" role="button" aria-label="ช่องที่ 8"></div>
+      <div class="cell" data-index="8" role="button" aria-label="ช่องที่ 9"></div>
+    </div>
+    <div id="message">ตาแรก: ผู้เล่น X</div>
+    <button id="restart" aria-label="เริ่มเกมใหม่">เริ่มเกมใหม่</button>
+  </div>
+
+  <script>
+    const board = document.getElementById('board');
+    const cells = document.querySelectorAll('.cell');
+    const message = document.getElementById('message');
+    const restartBtn = document.getElementById('restart');
+
+    let boardState = ['', '', '', '', '', '', '', '', ''];
+    let currentPlayer = 'X';
+    let gameActive = true;
+
+    const winningConditions = [
+      [0,1,2],
+      [3,4,5],
+      [6,7,8],
+      [0,3,6],
+      [1,4,7],
+      [2,5,8],
+      [0,4,8],
+      [2,4,6]
+    ];
+
+    function handleCellClick(e) {
+      const index = e.target.getAttribute('data-index');
+      if (boardState[index] !== '' || !gameActive) return;
+
+      boardState[index] = currentPlayer;
+      e.target.textContent = currentPlayer;
+
+      if (checkWin()) {
+        message.textContent = `ผู้เล่น ${currentPlayer} ชนะ! 🎉`;
+        gameActive = false;
+        highlightWinningCells();
+        return;
+      }
+
+      if (boardState.every(cell => cell !== '')) {
+        message.textContent = `เกมเสมอ! 🤝`;
+        gameActive = false;
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      message.textContent = `ตา: ผู้เล่น ${currentPlayer}`;
+    }
+
+    function checkWin() {
+      return winningConditions.some(condition => {
+        const [a,b,c] = condition;
+        return boardState[a] !== '' &&
+               boardState[a] === boardState[b] &&
+               boardState[b] === boardState[c];
+      });
+    }
+
+    function highlightWinningCells() {
+      winningConditions.forEach(condition => {
+        const [a,b,c] = condition;
+        if (
+          boardState[a] !== '' &&
+          boardState[a] === boardState[b] &&
+          boardState[b] === boardState[c]
+        ) {
+          cells[a].style.backgroundColor = '#ff6f61';
+          cells[b].style.backgroundColor = '#ff6f61';
+          cells[c].style.backgroundColor = '#ff6f61';
+          cells[a].style.color = '#fff';
+          cells[b].style.color = '#fff';
+          cells[c].style.color = '#fff';
+        }
+      });
+    }
+
+    function restartGame() {
+      boardState = ['', '', '', '', '', '', '', '', ''];
+      currentPlayer = 'X';
+      gameActive = true;
+      message.textContent = `ตาแรก: ผู้เล่น ${currentPlayer}`;
+      cells.forEach(cell => {
+        cell.textContent = '';
+        cell.style.backgroundColor = 'linear-gradient(145deg, #292929, #1c1c1c)';
+        cell.style.color = '#ff4b2b';
+        cell.style.background = 'linear-gradient(145deg, #292929, #1c1c1c)';
+        cell.style.boxShadow =
+          'inset 5px 5px 10px #171717, inset -5px -5px 10px #3c3c3c, 5px 5px 15px rgba(0,0,0,0.5)';
+      });
+    }
+
+    cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+    restartBtn.addEventListener('click', restartGame);
+  </script>
+</body>
+</html>
